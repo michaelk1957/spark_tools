@@ -1,0 +1,5 @@
+ib_write_bw --help
+ib_write_lat --help
+ib_write/send/read/atomic_bw/lat -- help 
+must -d (device) -x (peorotocol)
+show_gids - see interfaces and protocols
