@@ -10,18 +10,29 @@ Description:
     Mounts the current directory to /workspace inside the container.
     Configures a custom bash prompt displaying the container name.
 
-Options:
+MANDATORY PARAMETERS:
     --image IMAGE_NAME       Docker image name to use for the container
+                            (will prompt interactively if not provided)
     --name CONTAINER_NAME    Name for the Docker container
-    --keep                   Keep container after exit (default: destroy)
+                            (will prompt interactively if not provided)
+
+OPTIONAL PARAMETERS:
+    --keep                   Keep container after exit
+                            (default: container will be removed on exit)
     --rdma                   Enable RDMA/InfiniBand support for NCCL
+                            (default: disabled)
     --master-addr ADDR       Master node IP address for distributed training
+                            (default: empty, not set)
     --node-rank RANK         Node rank (0 for master, 1+ for workers)
+                            (default: empty, not set)
     --help                   Display this help message and exit
 
-Parameters:
-    If --image or --name are not provided, the script will prompt
-    interactively for these values.
+DEFAULT VALUES:
+    REMOVE_CONTAINER:        --rm (container removed after exit)
+    RDMA_ENABLED:            false
+    MASTER_ADDR:             "" (empty)
+    NODE_RANK:               "" (empty)
+    NCCL_SOCKET_IFNAME:      Auto-detected from ibdev2netdev if RDMA enabled
 
 Features:
     - GPU support (--gpus all)
@@ -31,19 +42,23 @@ Features:
     - Custom bash prompt with container name
     - Custom terminal tab title
     - Multi-node distributed training support
+    - Shared memory size: 16GB
 
-Example:
-    # Single node
+Examples:
+    # Single node with interactive prompts
+    $(basename "$0")
+    
+    # Single node with all parameters
     $(basename "$0") --image nvidia/cuda:12.0-base --name my_container
+    
+    # Keep container after exit
+    $(basename "$0") --image nvidia/cuda:12.0-base --name my_container --keep
     
     # Multi-node with RDMA (on master node - Computer 1)
     $(basename "$0") --image pytorch/pytorch:latest --name training_master --rdma --node-rank 0 --master-addr 192.168.1.10
     
     # Multi-node with RDMA (on worker node - Computer 2)
     $(basename "$0") --image pytorch/pytorch:latest --name training_worker --rdma --node-rank 1 --master-addr 192.168.1.10
-    
-    # Interactive prompts
-    $(basename "$0")  # Will prompt for image and container name
 
 EOF
     exit 0
@@ -112,6 +127,7 @@ fi
 MOUNT_DIR="$(pwd)"
 
 docker run -it \
+  -u $(id -u):$(id -g) \
   $REMOVE_CONTAINER \
   --gpus all --ipc=host --network host --ulimit memlock=-1 -it --ulimit stack=67108864 \
   --cap-add=IPC_LOCK \
