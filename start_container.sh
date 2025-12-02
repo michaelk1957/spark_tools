@@ -129,7 +129,7 @@ MOUNT_DIR="$(pwd)"
 docker run -it \
   -u $(id -u):$(id -g) \
   $REMOVE_CONTAINER \
-  --gpus all --ipc=host --network host --ulimit memlock=-1 -it --ulimit stack=67108864 \
+  --gpus all --ipc=host --network host --ulimit memlock=-1 --ulimit stack=67108864 \
   --cap-add=IPC_LOCK \
   --shm-size=16g \
   $RDMA_DEVICES \
@@ -143,15 +143,9 @@ docker run -it \
   -e NCCL_NET_GDR_LEVEL=5 \
   -e MASTER_ADDR="${MASTER_ADDR}" \
   -e NODE_RANK="${NODE_RANK}" \
-  --entrypoint /bin/sh \
+  -e PROMPT_COMMAND='PS1="${CONTAINER_NAME:-\h}:\[\033[1;32m\]\w\[\033[0;33m\]#\[\033[0m\] "; echo -ne "\033]0;container:${CONTAINER_NAME}\007"' \
   "$IMAGE_NAME" \
-   -c "
-    # Inject prompt customization
-    echo 'export PS1=\"\${CONTAINER_NAME:-\\h}:\[\033[1;32m\]\\w\[\033[0;33m\]#\[\033[0m\] \"' >> /root/.bashrc
-    # Inject tab title customization
-    echo 'echo -ne \"\033]0;container:\${CONTAINER_NAME}\007\"' >> /root/.bashrc
-    exec bash
-  "
+  bash
 
 # ====== Cleanup ======
 unset IMAGE_NAME CONTAINER_NAME MOUNT_DIR REMOVE_CONTAINER RDMA_ENABLED RDMA_DEVICES NODE_RANK MASTER_ADDR
